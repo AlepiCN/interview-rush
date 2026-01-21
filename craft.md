@@ -1030,3 +1030,892 @@ interface MyInterface {
   - `Duration`：时间段
   - `Period`：日期段
   - `DateTimeFormatter`：日期时间格式化
+
+### Spring
+
+#### 1. IOC（控制反转）
+
+**核心概念**: IOC（Inversion of Control，控制反转）是一种设计思想，它将对象的创建、管理和依赖关系的控制权从应用程序代码转移到外部容器（Spring 容器）。
+
+**核心思想**:
+- 传统方式：开发者通过 `new Xxx()` 直接创建对象，对象的创建由开发者决定
+- IOC 方式：Spring 容器负责创建对象、组装对象之间的依赖关系、销毁对象
+
+**工作原理**:
+- Spring 容器通过读取配置（XML 或注解）来管理所有 Bean 的生命周期
+- 容器负责创建对象、组装对象之间的依赖关系、销毁对象
+- 开发者只需要声明需要什么对象，而不需要关心如何创建和获取
+
+**实际应用**:
+```java
+@Service
+public class UserService {
+    @Autowired
+    private UserRepository userRepository;  // Spring 自动注入
+}
+```
+
+#### 2. DI（依赖注入）
+
+**核心概念**: DI（Dependency Injection，依赖注入）是 IOC 的一种实现方式。在创建对象时，自动将对象所依赖的其他对象注入进来，而不是由对象自己去创建依赖。
+
+**核心思想**:
+- 当 A 对象需要 B 对象时，不是 A 自己去创建 B，而是由 Spring 容器在创建 A 时，自动将 B 注入到 A 中
+- DI 关注的是"如何获取依赖"，而不是"依赖的创建顺序"
+
+**三种注入方式**:
+
+**1. 构造器注入（推荐）**:
+```java
+@Service
+public class OrderService {
+    private final UserService userService;
+    private final ProductService productService;
+    
+    @Autowired
+    public OrderService(UserService userService, ProductService productService) {
+        this.userService = userService;
+        this.productService = productService;
+    }
+}
+```
+- 优点：保证依赖不可变、易于测试、保证对象完全初始化
+- 推荐：Spring 官方推荐使用构造器注入
+
+**2. Setter 注入**:
+```java
+@Service
+public class OrderService {
+    private UserService userService;
+    
+    @Autowired
+    public void setUserService(UserService userService) {
+        this.userService = userService;
+    }
+}
+```
+- 适用场景：依赖是可选的（可以为 null）、需要在运行时改变依赖（很少见）
+
+**3. 字段注入（不推荐）**:
+```java
+@Service
+public class OrderService {
+    @Autowired
+    private UserService userService;
+}
+```
+- 缺点：难以测试、依赖不可变、无法在构造时保证依赖存在
+- 不推荐：Spring 官方不推荐使用字段注入
+
+**@Qualifier 注解**:
+- 作用：指定注入的 Bean 名称，用于解决多个实现类的情况
+- 示例：
+```java
+@Service
+public class PaymentService {
+    private final PaymentGateway paymentGateway;
+    
+    @Autowired
+    public PaymentService(@Qualifier("alipayGateway") PaymentGateway paymentGateway) {
+        this.paymentGateway = paymentGateway;
+    }
+}
+```
+
+**@Primary 注解**:
+- 作用：标记默认的实现类
+- 示例：
+```java
+@Service
+@Primary
+public class AlipayGateway implements PaymentGateway {
+    // 实现
+}
+```
+
+#### 3. AOP（面向切面编程）
+
+**核心概念**: AOP（Aspect-Oriented Programming，面向切面编程）是一种编程范式，它将程序中与核心业务逻辑无关的横切关注点（如日志、事务、权限）从业务逻辑中分离出来，通过"切面"统一管理。
+
+**核心概念**:
+
+**1. 切面（Aspect）**:
+- 定义：横切关注点的模块化，如日志切面、事务切面
+- 示例：
+```java
+@Aspect
+@Component
+public class LoggingAspect {
+    // 切面逻辑
+}
+```
+
+**2. 连接点（Join Point）**:
+- 定义：程序执行的某个特定位置，如方法调用、字段访问
+- 示例：方法的调用、方法的执行、异常的抛出
+
+**3. 切入点（Pointcut）**:
+- 定义：匹配连接点的表达式，定义"在哪里"执行切面逻辑
+- 示例：
+```java
+@Pointcut("execution(* com.example.service.*.*(..))")
+public void serviceLayer() {}
+```
+
+**4. 通知（Advice）**:
+- 定义：在切入点执行的动作，如"在方法执行前记录日志"
+- 类型：
+  - 前置通知（@Before）：在方法执行前执行
+  - 后置通知（@After）：在方法执行后执行（无论成功或失败）
+  - 返回通知（@AfterReturning）：在方法成功执行后执行
+  - 异常通知（@AfterThrowing）：在方法抛出异常后执行
+  - 环绕通知（@Around）：在方法执行前后执行
+
+**5 种通知类型**:
+
+**1. 前置通知（@Before）**:
+```java
+@Before("execution(* com.example.service.*.*(..))")
+public void logBefore(JoinPoint joinPoint) {
+    System.out.println("执行方法：" + joinPoint.getSignature().getName());
+}
+```
+
+**2. 后置通知（@After）**:
+```java
+@After("execution(* com.example.service.*.*(..))")
+public void logAfter(JoinPoint joinPoint) {
+    System.out.println("方法执行结束（无论成功或失败）");
+}
+```
+
+**3. 返回通知（@AfterReturning）**:
+```java
+@AfterReturning(pointcut = "execution(* com.example.service.*.*(..))", returning = "result")
+public void logAfterReturning(JoinPoint joinPoint, Object result) {
+    System.out.println("方法执行成功，返回值：" + result);
+}
+```
+
+**4. 异常通知（@AfterThrowing）**:
+```java
+@AfterThrowing(pointcut = "execution(* com.example.service.*.*(..))", throwing = "exception")
+public void logAfterThrowing(JoinPoint joinPoint, Exception exception) {
+    System.out.println("方法执行失败，异常：" + exception.getMessage());
+}
+```
+
+**5. 环绕通知（@Around）**:
+```java
+@Around("execution(* com.example.service.*.*(..))")
+public Object logAround(ProceedingJoinPoint joinPoint) throws Throwable {
+    System.out.println("环绕通知：方法执行前");
+    Object result = joinPoint.proceed();  // 执行目标方法
+    System.out.println("环绕通知：方法执行后");
+    return result;
+}
+```
+
+**Spring AOP vs AspectJ**:
+
+| 特性 | Spring AOP | AspectJ |
+|------|-----------|---------|
+| 实现方式 | 运行时织入（基于代理） | 编译时织入或类加载时织入（基于字节码操作） |
+| 织入时机 | 运行时动态生成代理 | 编译时（编译器）或类加载时（类加载器） |
+| 代理技术 | JDK 动态代理或 CGLIB | 字节码操作（不使用代理） |
+| 性能 | 相对较慢（运行时生成代理） | 相对较快（编译时织入） |
+| 连接点 | 只能代理方法 | 可以代理方法、字段、构造器、静态初始化块等 |
+| 使用场景 | 简单的 AOP 需求 | 复杂的 AOP 需求，需要高性能 |
+
+**Spring AOP 的局限性**:
+1. 只能代理方法，不能代理字段、构造器、静态初始化块
+2. 只能代理 public 方法，不能代理 private、protected 方法
+3. 基于代理模式，无法解决同类内部方法调用的问题
+4. 性能相对较差，因为运行时需要生成代理对象
+
+#### 4. Spring Bean 的生命周期
+
+**Bean 生命周期的完整流程**:
+
+**1. 实例化**:
+- Spring 容器创建 Bean 的实例
+- 调用构造函数
+
+**2. 属性赋值**:
+- Spring 容器将配置的属性值注入到 Bean 中
+- 执行依赖注入
+
+**3. 初始化**:
+- 执行 `BeanNameAware` 接口的 `setBeanName()` 方法
+- 执行 `BeanFactoryAware` 接口的 `setBeanFactory()` 方法
+- 执行 `ApplicationContextAware` 接口的 `setApplicationContext()` 方法
+- 执行 `BeanPostProcessor` 接口的 `postProcessBeforeInitialization()` 方法
+- 执行 `@PostConstruct` 注解的方法
+- 执行 `InitializingBean` 接口的 `afterPropertiesSet()` 方法
+- 执行 XML 配置的 `init-method` 方法
+- 执行 `BeanPostProcessor` 接口的 `postProcessAfterInitialization()` 方法
+
+**4. 使用**:
+- Bean 可以被应用程序使用
+
+**5. 销毁**:
+- 执行 `@PreDestroy` 注解的方法
+- 执行 `DisposableBean` 接口的 `destroy()` 方法
+- 执行 XML 配置的 `destroy-method` 方法
+
+**初始化方法的执行顺序**:
+1. `@PostConstruct`（JSR-250 标准，优先级最高）
+2. `afterPropertiesSet()`（Spring 接口）
+3. `init-method`（XML 配置，优先级最低）
+
+**示例**:
+```java
+@Component
+public class UserService implements InitializingBean, DisposableBean {
+    
+    @Autowired
+    private UserRepository userRepository;
+    
+    @PostConstruct
+    public void init() {
+        System.out.println("@PostConstruct：初始化方法");
+    }
+    
+    @Override
+    public void afterPropertiesSet() throws Exception {
+        System.out.println("InitializingBean：afterPropertiesSet");
+    }
+    
+    public void initMethod() {
+        System.out.println("init-method：初始化方法");
+    }
+    
+    @PreDestroy
+    public void preDestroy() {
+        System.out.println("@PreDestroy：销毁前方法");
+    }
+    
+    @Override
+    public void destroy() throws Exception {
+        System.out.println("DisposableBean：destroy");
+    }
+    
+    public void destroyMethod() {
+        System.out.println("destroy-method：销毁方法");
+    }
+}
+```
+
+#### 5. Spring Bean 的作用域
+
+**5 种作用域**:
+
+**1. singleton（默认）**:
+- 定义：整个容器中只有一个实例
+- 创建时机：容器启动时（默认）或第一次使用时（lazy-init）
+- 适用场景：无状态的服务类、工具类
+- 示例：
+```java
+@Service
+@Scope("singleton")
+public class UserService {
+    // 整个应用中只有一个实例
+}
+```
+
+**2. prototype**:
+- 定义：每次获取都创建新实例
+- 创建时机：每次调用 getBean() 时
+- 适用场景：有状态的对象、需要频繁创建销毁的对象
+- 示例：
+```java
+@Service
+@Scope("prototype")
+public class UserContext {
+    // 每次获取都创建新实例
+}
+```
+
+**3. request**（Web 环境）:
+- 定义：每个 HTTP 请求创建一个实例
+- 创建时机：每次 HTTP 请求时
+- 适用场景：Web 应用中请求相关的数据
+- 示例：
+```java
+@Controller
+@Scope("request")
+public class RequestData {
+    // 每个 HTTP 请求创建一个实例
+}
+```
+
+**4. session**（Web 环境）:
+- 定义：每个 HTTP Session 创建一个实例
+- 创建时机：每个 HTTP Session 创建时
+- 适用场景：Web 应用中会话相关的数据
+- 示例：
+```java
+@Controller
+@Scope("session")
+public class SessionData {
+    // 每个 HTTP Session 创建一个实例
+}
+```
+
+**5. application**（Web 环境）:
+- 定义：整个 ServletContext 创建一个实例
+- 创建时机：应用启动时
+- 适用场景：应用级别的共享数据
+- 示例：
+```java
+@Component
+@Scope("application")
+public class ApplicationData {
+    // 整个 ServletContext 创建一个实例
+}
+```
+
+#### 6. 循环依赖
+
+**定义**: 循环依赖是指两个或多个 Bean 相互依赖，形成闭环，导致对象无法实例化的问题。
+
+**示例**:
+```java
+@Service
+public class A {
+    @Autowired
+    private B b;
+}
+
+@Service
+public class B {
+    @Autowired
+    private A a;
+}
+```
+
+**Spring 的解决方案：三级缓存**:
+
+| 缓存级别 | 缓存名称 | 存储内容 | 作用 |
+|---------|---------|---------|------|
+| 一级缓存 | `singletonObjects` | 完全初始化的 Bean | 存储已经完全初始化的 Bean |
+| 二级缓存 | `earlySingletonObjects` | 早期暴露的 Bean（未完全初始化） | 存储已经实例化但未完全初始化的 Bean |
+| 三级缓存 | `singletonFactories` | Bean 工厂（用于生成代理对象） | 存储用于生成早期 Bean 的工厂对象 |
+
+**工作流程**:
+1. A 依赖 B，B 依赖 A
+2. 创建 A 时，先将 A 的工厂对象放入三级缓存
+3. A 需要 B，开始创建 B
+4. B 需要 A，从三级缓存获取 A 的工厂对象，生成 A 的代理对象，放入二级缓存
+5. B 初始化完成，放入一级缓存
+6. A 继续初始化，获取 B，完成初始化，放入一级缓存
+
+**Spring 能解决的循环依赖**:
+- ✅ 单例 Bean 的 Setter 注入（最常见）
+- ✅ 单例 Bean 的构造器注入（部分情况）
+
+**Spring 不能解决的循环依赖**:
+- ❌ 原型 Bean（prototype）的循环依赖（每次都创建新实例，无法缓存）
+- ❌ 构造器注入的循环依赖（无法提前暴露对象）
+- ❌ @Async 注解的循环依赖（会生成代理对象，导致问题）
+
+**示例**:
+```java
+// ✅ 可以解决（Setter 注入）
+@Service
+public class A {
+    @Autowired
+    private B b;
+}
+
+@Service
+public class B {
+    @Autowired
+    private A a;
+}
+
+// ❌ 不能解决（构造器注入）
+@Service
+public class A {
+    private final B b;
+    
+    @Autowired
+    public A(B b) {
+        this.b = b;
+    }
+}
+
+@Service
+public class B {
+    private final A a;
+    
+    @Autowired
+    public B(A a) {
+        this.a = a;
+    }
+}
+
+// ❌ 不能解决（原型 Bean）
+@Service
+@Scope("prototype")
+public class A {
+    @Autowired
+    private B b;
+}
+
+@Service
+@Scope("prototype")
+public class B {
+    @Autowired
+    private A a;
+}
+```
+
+#### 7. Spring AOP 的实现原理
+
+**Spring AOP 的两种实现方式**:
+
+**1. JDK 动态代理**（基于接口）:
+- 要求目标类实现接口
+- 使用 `java.lang.reflect.Proxy` 类
+- 性能相对较差
+- 示例：
+```java
+public interface UserService {
+    void addUser(User user);
+}
+
+@Service
+public class UserServiceImpl implements UserService {
+    @Override
+    public void addUser(User user) {
+        // 实现
+    }
+}
+```
+
+**2. CGLIB 动态代理**（基于类）:
+- 不要求目标类实现接口
+- 使用字节码生成技术（继承目标类）
+- 性能相对较好
+- 示例：
+```java
+@Service
+public class OrderService {
+    public void addOrder(Order order) {
+        // 实现（没有实现接口）
+    }
+}
+```
+
+**Spring 的选择策略**:
+- 如果目标类实现了接口，**优先使用 JDK 动态代理**
+- 如果目标类没有实现接口，**使用 CGLIB 动态代理**
+- 可以通过 `@EnableAspectJAutoProxy(proxyTargetClass = true)` 强制使用 CGLIB
+
+**强制使用 CGLIB 的方式**:
+```java
+@Configuration
+@EnableAspectJAutoProxy(proxyTargetClass = true)  // 强制使用 CGLIB
+public class AopConfig {
+}
+```
+
+#### 8. Spring 事务管理
+
+**事务的传播行为（Propagation）**:
+
+| 传播行为 | 说明 | 使用场景 |
+|---------|------|---------|
+| REQUIRED（默认） | 如果当前存在事务，就加入该事务；否则创建一个新事务 | 大多数业务场景 |
+| REQUIRES_NEW | 创建一个新事务，如果当前存在事务，就挂起当前事务 | 独立事务（如日志记录） |
+| SUPPORTS | 如果当前存在事务，就加入该事务；否则以非事务方式执行 | 查询操作 |
+| NOT_SUPPORTED | 以非事务方式执行，如果当前存在事务，就挂起当前事务 | 不需要事务的操作 |
+| MANDATORY | 如果当前存在事务，就加入该事务；否则抛出异常 | 必须在事务中执行 |
+| NEVER | 以非事务方式执行，如果当前存在事务，就抛出异常 | 不能在事务中执行 |
+| NESTED | 如果当前存在事务，就嵌套在该事务中执行；否则创建一个新事务 | 嵌套事务 |
+
+**事务的隔离级别（Isolation）**:
+
+| 隔离级别 | 说明 | 数据库默认 |
+|---------|------|-----------|
+| DEFAULT | 使用数据库默认的隔离级别 | - |
+| READ_UNCOMMITTED | 读未提交（最低隔离级别） | - |
+| READ_COMMITTED | 读已提交 | Oracle |
+| REPEATABLE_READ | 可重复读 | MySQL |
+| SERIALIZABLE | 串行化（最高隔离级别） | - |
+
+**事务的回滚规则**:
+- 默认情况下，只有 `RuntimeException` 和 `Error` 会触发回滚
+- `checked exception` 不会触发回滚
+- 可以通过 `rollbackFor` 和 `noRollbackFor` 自定义回滚规则
+
+**示例**:
+```java
+@Service
+public class OrderService {
+    
+    @Autowired
+    private OrderRepository orderRepository;
+    
+    @Autowired
+    private InventoryService inventoryService;
+    
+    @Transactional(
+        propagation = Propagation.REQUIRED,  // 传播行为
+        isolation = Isolation.READ_COMMITTED,  // 隔离级别
+        timeout = 30,  // 超时时间（秒）
+        readOnly = false,  // 是否只读
+        rollbackFor = Exception.class  // 回滚规则
+    )
+    public void createOrder(Order order) {
+        orderRepository.save(order);
+        inventoryService.decreaseStock(order.getProductId(), order.getQuantity());
+    }
+}
+```
+
+**Spring 事务失效的常见场景**:
+
+**1. 异常被捕获**:
+```java
+// ❌ 事务失效
+@Transactional
+public void createUser(User user) {
+    userRepository.save(user);
+    try {
+        // 其他操作
+    } catch (Exception e) {
+        // 异常被捕获，事务不会回滚
+    }
+}
+
+// ✅ 正确做法
+@Transactional
+public void createUser(User user) {
+    userRepository.save(user);
+    try {
+        // 其他操作
+    } catch (Exception e) {
+        // 处理异常后重新抛出
+        throw e;
+    }
+}
+```
+
+**2. 方法访问权限不是 public**:
+```java
+// ❌ 事务失效（private 方法）
+@Transactional
+private void createUser(User user) {
+    userRepository.save(user);
+}
+
+// ✅ 正确做法
+@Transactional
+public void createUser(User user) {
+    userRepository.save(user);
+}
+```
+
+**3. 方法是 final 的**:
+```java
+// ❌ 事务失效（final 方法）
+@Transactional
+public final void createUser(User user) {
+    userRepository.save(user);
+}
+
+// ✅ 正确做法
+@Transactional
+public void createUser(User user) {
+    userRepository.save(user);
+}
+```
+
+**4. 同一个类中方法调用（自调用）**:
+```java
+// ❌ 事务失效（自调用）
+@Service
+public class OrderService {
+    
+    @Transactional
+    public void createOrder(Order order) {
+        orderRepository.save(order);
+        this.decreaseStock(order.getProductId(), order.getQuantity());  // 自调用
+    }
+    
+    @Transactional
+    public void decreaseStock(Long productId, Integer quantity) {
+        // 减少库存
+    }
+}
+
+// ✅ 正确做法（注入自己）
+@Service
+public class OrderService {
+    
+    @Autowired
+    private OrderService self;  // 注入自己
+    
+    @Transactional
+    public void createOrder(Order order) {
+        orderRepository.save(order);
+        self.decreaseStock(order.getProductId(), order.getQuantity());  // 通过代理调用
+    }
+    
+    @Transactional
+    public void decreaseStock(Long productId, Integer quantity) {
+        // 减少库存
+    }
+}
+```
+
+**5. 没有被 Spring 管理**:
+```java
+// ❌ 事务失效（没有 @Service 注解）
+public class OrderService {
+    
+    @Transactional
+    public void createOrder(Order order) {
+        orderRepository.save(order);
+    }
+}
+
+// ✅ 正确做法
+@Service
+public class OrderService {
+    
+    @Transactional
+    public void createOrder(Order order) {
+        orderRepository.save(order);
+    }
+}
+```
+
+**6. 数据库引擎不支持事务**:
+```java
+// ❌ 事务失效（MySQL 的 MyISAM 引擎不支持事务）
+@Transactional
+public void createUser(User user) {
+    userRepository.save(user);
+}
+
+// ✅ 正确做法（使用 InnoDB 引擎）
+@Transactional
+public void createUser(User user) {
+    userRepository.save(user);
+}
+```
+
+**7. 多线程调用**:
+```java
+// ❌ 事务失效（多线程）
+@Transactional
+public void createOrder(Order order) {
+    orderRepository.save(order);
+    new Thread(() -> {
+        inventoryService.decreaseStock(order.getProductId(), order.getQuantity());
+    }).start();
+}
+
+// ✅ 正确做法（单线程）
+@Transactional
+public void createOrder(Order order) {
+    orderRepository.save(order);
+    inventoryService.decreaseStock(order.getProductId(), order.getQuantity());
+}
+```
+
+**8. 事务注解配置错误**:
+```java
+// ❌ 事务失效（rollbackFor 配置错误）
+@Transactional(rollbackFor = RuntimeException.class)
+public void createUser(User user) throws Exception {
+    userRepository.save(user);
+    throw new Exception("自定义异常");  // 不会回滚
+}
+
+// ✅ 正确做法
+@Transactional(rollbackFor = Exception.class)
+public void createUser(User user) throws Exception {
+    userRepository.save(user);
+    throw new Exception("自定义异常");  // 会回滚
+}
+```
+
+**@Transactional 注解可以加在的位置**:
+
+**1. 方法上（推荐）**:
+```java
+@Service
+public class OrderService {
+    
+    @Transactional
+    public void createOrder(Order order) {
+        orderRepository.save(order);
+    }
+    
+    public void cancelOrder(Long orderId) {
+        // 不在事务中
+    }
+}
+```
+- 作用范围：只有该方法会应用事务
+- 推荐：最常用的方式，精确控制事务范围
+
+**2. 类上**:
+```java
+@Service
+@Transactional
+public class OrderService {
+    
+    public void createOrder(Order order) {
+        orderRepository.save(order);  // 在事务中
+    }
+    
+    public void cancelOrder(Long orderId) {
+        // 在事务中
+    }
+}
+```
+- 作用范围：该类的所有 public 方法都会应用事务
+- 适用场景：类中的所有方法都需要事务
+
+**3. 接口上（不推荐）**:
+```java
+public interface OrderService {
+    
+    @Transactional
+    void createOrder(Order order);
+    
+    void cancelOrder(Long orderId);
+}
+
+@Service
+public class OrderServiceImpl implements OrderService {
+    
+    @Override
+    public void createOrder(Order order) {
+        orderRepository.save(order);
+    }
+    
+    @Override
+    public void cancelOrder(Long orderId) {
+        // 不在事务中（接口上没有 @Transactional）
+    }
+}
+```
+- 作用范围：该接口的所有实现类的方法都会应用事务
+- 不推荐：Spring 建议在实现类上使用，而不是在接口上
+
+**4. 组合使用（类 + 方法）**:
+```java
+@Service
+@Transactional
+public class OrderService {
+    
+    public void createOrder(Order order) {
+        orderRepository.save(order);  // 在事务中
+    }
+    
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void logOrder(Order order) {
+        logRepository.save(order);  // 在新事务中（覆盖类级别配置）
+    }
+}
+```
+- 作用范围：方法级别的配置会覆盖类级别的配置
+- 适用场景：大部分方法使用相同的事务配置，个别方法需要特殊配置
+
+#### 9. Spring Boot 自动配置原理
+
+**@SpringBootApplication 注解**:
+```java
+@SpringBootApplication
+public class Application {
+    public static void main(String[] args) {
+        SpringApplication.run(Application.class, args);
+    }
+}
+```
+
+`@SpringBootApplication` 是一个组合注解，包含：
+- `@SpringBootConfiguration`：标识这是一个配置类
+- `@EnableAutoConfiguration`：启用自动配置
+- `@ComponentScan`：自动扫描组件
+
+**@EnableAutoConfiguration 注解**:
+```java
+@Import(AutoConfigurationImportSelector.class)
+public @interface EnableAutoConfiguration {
+}
+```
+
+`AutoConfigurationImportSelector` 会：
+- 读取 `META-INF/spring.factories` 文件（Spring Boot 2.x）
+- 读取 `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` 文件（Spring Boot 3.x）
+- 加载所有自动配置类
+
+**自动配置类的条件注解**:
+```java
+@Configuration
+@ConditionalOnClass(DataSource.class)  // 类路径中存在 DataSource 类
+@ConditionalOnMissingBean(DataSource.class)  // 容器中不存在 DataSource Bean
+@EnableConfigurationProperties(DataSourceProperties.class)  // 启用配置属性
+public class DataSourceAutoConfiguration {
+    
+    @Bean
+    @ConditionalOnMissingBean  // 容器中不存在该 Bean 时才创建
+    public DataSource dataSource(DataSourceProperties properties) {
+        return properties.initializeDataSourceBuilder().build();
+    }
+}
+```
+
+**常见的条件注解**:
+- `@ConditionalOnClass`：类路径中存在指定的类
+- `@ConditionalOnMissingClass`：类路径中不存在指定的类
+- `@ConditionalOnBean`：容器中存在指定的 Bean
+- `@ConditionalOnMissingBean`：容器中不存在指定的 Bean
+- `@ConditionalOnProperty`：配置文件中存在指定的属性
+- `@ConditionalOnWebApplication`：当前是 Web 应用
+- `@ConditionalOnNotWebApplication`：当前不是 Web 应用
+
+**禁用自动配置的方式**:
+
+**1. 使用 @EnableAutoConfiguration 的 exclude 属性**:
+```java
+@SpringBootApplication(exclude = {DataSourceAutoConfiguration.class})
+public class Application {
+    public static void main(String[] args) {
+        SpringApplication.run(Application.class, args);
+    }
+}
+```
+
+**2. 使用 @EnableAutoConfiguration 的 excludeName 属性**:
+```java
+@SpringBootApplication(excludeName = {"org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration"})
+public class Application {
+    public static void main(String[] args) {
+        SpringApplication.run(Application.class, args);
+    }
+}
+```
+
+**3. 使用配置文件**:
+```yaml
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+```
+
+**Spring Boot 自动配置的原理**:
+1. Spring Boot 启动时，`@EnableAutoConfiguration` 注解会导入 `AutoConfigurationImportSelector`
+2. `AutoConfigurationImportSelector` 会读取 `META-INF/spring.factories` 或 `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` 文件
+3. 加载所有自动配置类
+4. 根据条件注解（如 `@ConditionalOnClass`、`@ConditionalOnMissingBean`）判断是否需要创建 Bean
+5. 如果满足条件，就创建对应的 Bean
+6. 如果不满足条件，就不创建对应的 Bean
